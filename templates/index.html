@@ -3,344 +3,532 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Real-Time Mandi Price Tracker</title>
+    <title>Mandi Price Tracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'primary-green': '#10B981',
-                        'secondary-green': '#059669',
-                        'bg-gray': '#F9FAFB',
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                }
-            }
-        }
-    </script>
+    <!-- Chart.js for visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
-        .card {
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        body { font-family: 'Inter', sans-serif; background-color: #e9f5e9; /* Light, calming green background */ }
+        .card { 
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1); 
+            transition: transform 0.3s ease;
         }
-        .icon {
-            display: inline-block;
-            width: 20px;
-            height: 20px;
-            margin-right: 8px;
+        .card:hover { transform: translateY(-2px); }
+        .price-box { 
+            border-radius: 1rem; /* More rounded corners */
+            transition: box-shadow 0.3s ease;
+        }
+        .price-box:hover { box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05); }
+        .comparison-bar { height: 12px; border-radius: 6px; position: relative; background-color: #e5e7eb; }
+        .comparison-bar-indicator { position: absolute; top: 0; bottom: 0; width: 6px; border-radius: 3px; }
+        .input-style {
+            transition: all 0.2s ease-in-out;
+            border: 1px solid #d1d5db;
+        }
+        .input-style:focus {
+            border-color: #10b981; /* Emerald green focus */
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.4);
+        }
+        .cta-button {
+            transition: all 0.3s ease;
+        }
+        .cta-button:hover {
+            transform: translateY(-1px) scale(1.01);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
         }
     </style>
 </head>
-<body class="bg-bg-gray min-h-screen p-4 sm:p-8 font-sans">
-    <div class="max-w-4xl mx-auto">
-        <!-- Header -->
-        <header class="text-center mb-8">
-            <h1 class="text-5xl font-extrabold text-primary-green flex items-center justify-center">
-                <span class="icon transform scale-150 mr-4">🌱</span>
-                Mandi Price Tracker
-            </h1>
-            <p class="text-gray-500 mt-2">Get current and historical market prices instantly.</p>
-        </header>
+<body class="min-h-screen flex flex-col items-center p-4">
+    <header class="text-center py-8">
+        <div class="flex items-center justify-center space-x-3">
+            <!-- Updated Icon for better visual appeal -->
+            <svg class="w-10 h-10 text-green-700" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z" clip-rule="evenodd"/>
+                <path d="M14 11h2v-4h-2v4zM10 11H8V7h2v4zM12 11h2v-4h-2v4zM10 15h2v-2h-2v2z"/>
+                <path fill="#10b981" d="M12 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+                <path fill="#34d399" d="M12 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" opacity=".8"/>
+            </svg>
+            <h1 class="text-5xl font-extrabold text-green-800 tracking-tight">Mandi Price Tracker</h1>
+        </div>
+        <p class="text-gray-600 mt-2 text-xl font-medium">Empowering farmers with transparent, localized market data.</p>
+    </header>
 
+    <main class="w-full max-w-5xl space-y-10 pb-10">
         <!-- Market Selection Card -->
-        <div class="card bg-white p-6 md:p-8 rounded-xl mb-8">
-            <h2 class="text-2xl font-semibold text-gray-800 border-b pb-3 mb-6">Market Selection</h2>
+        <div id="selection-card" class="card bg-white p-6 md:p-10 rounded-2xl border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-700 mb-6 border-b-2 border-green-100 pb-3 flex items-center">
+                <svg class="w-6 h-6 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.828 0l-4.243-4.243m10 0l4.243 4.243m-4.243-4.243L12 10.414m-4.243 4.243L10.414 12m2.828-2.828l4.243-4.243m-10 0l4.243 4.243"></path></svg>
+                Select Your Market & Crop
+            </h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                
-                <!-- State Dropdown -->
-                <div>
-                    <label for="state-select" class="block text-sm font-medium text-gray-700 mb-1">Select State</label>
-                    <select id="state-select" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary-green focus:border-primary-green appearance-none bg-white">
+                <!-- State Selection -->
+                <div class="flex flex-col">
+                    <label for="state-select" class="text-lg font-semibold text-gray-600 mb-2">1. Select State</label>
+                    <select id="state-select" class="p-4 border rounded-xl input-style focus:ring-green-500 focus:border-green-500 transition duration-150 text-lg">
                         <option value="" disabled selected>-- Select State --</option>
                         {% for state in states %}
-                        <option value="{{ state }}">{{ state }}</option>
+                            <option value="{{ state }}">{{ state }}</option>
                         {% endfor %}
                     </select>
                 </div>
-                
-                <!-- District/Market Dropdown -->
-                <div>
-                    <label for="district-select" class="block text-sm font-medium text-gray-700 mb-1">Select District/Market</label>
-                    <select id="district-select" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary-green focus:border-primary-green appearance-none bg-white" disabled>
+
+                <!-- District Selection -->
+                <div class="flex flex-col">
+                    <label for="district-select" class="text-lg font-semibold text-gray-600 mb-2">2. Select District/Market</label>
+                    <select id="district-select" class="p-4 border rounded-xl bg-gray-100 input-style focus:ring-green-500 focus:border-green-500 transition duration-150 text-lg" disabled>
                         <option value="" disabled selected>-- Select District --</option>
                     </select>
                 </div>
-                
-                <!-- Commodity Dropdown -->
-                <div>
-                    <label for="commodity-select" class="block text-sm font-medium text-gray-700 mb-1">Select Commodity</label>
-                    <select id="commodity-select" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary-green focus:border-primary-green appearance-none bg-white" disabled>
+
+                <!-- Commodity Selection -->
+                <div class="flex flex-col">
+                    <label for="commodity-select" class="text-lg font-semibold text-gray-600 mb-2">3. Select Commodity</label>
+                    <select id="commodity-select" class="p-4 border rounded-xl bg-gray-100 input-style focus:ring-green-500 focus:border-green-500 transition duration-150 text-lg" disabled>
                         <option value="" disabled selected>-- Select Commodity --</option>
                     </select>
                 </div>
             </div>
             
-            <!-- Get Prices Button -->
-            <div class="mt-8 text-center">
-                <button id="get-prices-button" 
-                        class="w-full md:w-auto px-12 py-3 bg-primary-green text-white font-bold text-lg rounded-xl transition duration-300 hover:bg-secondary-green disabled:opacity-50"
-                        disabled>
-                    Get Mandi Prices
+            <div class="mt-8">
+                <button id="get-prices-button" class="cta-button w-full py-4 px-4 text-white font-extrabold rounded-xl text-xl tracking-wider" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);" disabled>
+                    <div id="loading-spinner-small" class="animate-spin rounded-full h-5 w-5 border-b-2 border-white inline-block mr-2 hidden"></div>
+                    Get Latest Prices
                 </button>
             </div>
         </div>
 
-        <!-- Price Results Card -->
-        <div id="results-card" class="hidden card bg-white p-6 md:p-8 rounded-xl">
-            <div class="flex justify-between items-center border-b pb-3 mb-6">
-                <h2 id="result-title" class="text-2xl font-semibold text-gray-800">Price Details</h2>
-                <div id="price-trend" class="text-xl font-bold p-2 rounded-full px-4"></div>
+        <!-- Results Card -->
+        <div id="results-card" class="card bg-white p-6 md:p-10 rounded-2xl border border-gray-100 hidden">
+            <h2 class="text-3xl font-bold text-gray-700 mb-6 border-b-2 border-green-100 pb-3 flex items-center">
+                <span id="result-commodity-name"></span> Price Report for <span id="result-district-name"></span>
+            </h2>
+
+            <div id="error-display" class="error-message bg-red-100 border border-red-400 text-red-700 p-4 mb-6 rounded-xl hidden flex items-center space-x-2 text-lg">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span id="error-text"></span>
             </div>
 
-            <div id="loading-spinner" class="hidden text-center p-8">
-                <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-green mx-auto"></div>
-                <p class="mt-3 text-gray-600">Fetching latest prices...</p>
-            </div>
-
-            <div id="price-data-container" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                
-                <!-- Current Price Section -->
-                <div id="current-price-section" class="border border-primary-green p-4 sm:p-6 rounded-xl bg-green-50/50">
-                    <h3 class="text-xl font-bold text-secondary-green mb-4 flex items-center">
-                        <span class="icon transform scale-125 mr-2">🟢</span>
-                        Current Price (<span id="current-date">N/A</span>)
-                    </h3>
-                    <div class="space-y-3">
-                        <p class="flex justify-between">
-                            <span class="text-gray-600">Modal Price:</span> 
-                            <span id="current-modal" class="text-2xl font-extrabold text-primary-green">--</span>
-                        </p>
-                        <p class="flex justify-between text-sm text-gray-600">
-                            <span class="font-medium">Min Price:</span> 
-                            <span id="current-min" class="font-semibold">--</span>
-                        </p>
-                        <p class="flex justify-between text-sm text-gray-600">
-                            <span class="font-medium">Max Price:</span> 
-                            <span id="current-max" class="font-semibold">--</span>
-                        </p>
-                        <p class="text-xs text-right text-gray-500 pt-2">Unit: <span id="current-unit">Quintal</span></p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Current Price Box -->
+                <div class="price-box bg-white border border-green-400 p-6 shadow-md">
+                    <div class="flex items-center mb-4">
+                        <span class="w-4 h-4 rounded-full bg-green-500 mr-2 animate-pulse"></span>
+                        <h3 class="text-xl font-bold text-gray-700">Current Price (<span id="current-date">N/A</span>)</h3>
                     </div>
+                    
+                    <div class="space-y-3">
+                        <p class="flex justify-between text-gray-800">
+                            Modal Price: <span id="current-modal-price" class="text-4xl font-extrabold text-green-600">--</span>
+                        </p>
+                        <p class="flex justify-between text-base text-gray-600 border-t pt-2">
+                            Min Price: <span id="current-min-price" class="font-bold text-xl">--</span>
+                        </p>
+                        <p class="flex justify-between text-base text-gray-600">
+                            Max Price: <span id="current-max-price" class="font-bold text-xl">--</span>
+                        </p>
+                    </div>
+
+                    <!-- Feature: Price Comparison Bar & Advice -->
+                    <div class="mt-6 pt-4 border-t border-gray-200">
+                        <p id="advice-message" class="text-xl font-extrabold mb-3 transition duration-300"></p> 
+                        <div class="comparison-bar">
+                            <div id="price-indicator-bar" class="comparison-bar-indicator bg-red-500 transition-all duration-1000 shadow-lg"></div>
+                        </div>
+                        <div class="flex justify-between text-sm text-gray-500 mt-2">
+                            <span class="text-red-600 font-semibold">District Low</span>
+                            <span class="text-blue-600 font-semibold">District High</span>
+                        </div>
+                        <p id="comparison-text" class="text-sm text-gray-500 mt-2"></p>
+                    </div>
+                    
+                    <div class="text-right text-sm text-gray-400 mt-4">Unit: Quintal (100 kg)</div>
                 </div>
 
-                <!-- Previous Price Section -->
-                <div id="previous-price-section" class="border border-gray-300 p-4 sm:p-6 rounded-xl bg-gray-50">
-                    <h3 class="text-xl font-bold text-gray-700 mb-4 flex items-center">
-                        <span class="icon transform scale-125 mr-2">⚫</span>
-                        Previous Day Price (<span id="previous-date">N/A</span>)
-                    </h3>
+                <!-- District Price Range Box -->
+                <div class="price-box bg-white border border-gray-300 p-6 shadow-md">
+                    <div class="flex items-center mb-4">
+                        <span class="w-4 h-4 rounded-full bg-gray-500 mr-2"></span>
+                        <h3 class="text-xl font-bold text-gray-700">District Price Range</h3>
+                    </div>
+                    
                     <div class="space-y-3">
-                        <p class="flex justify-between">
-                            <span class="text-gray-600">Modal Price:</span> 
-                            <span id="previous-modal" class="text-2xl font-extrabold text-gray-700">--</span>
+                        <p class="text-lg text-gray-600 font-semibold">
+                            <span id="range-text" class="text-xl text-gray-800">Overall Price Range in District:</span>
                         </p>
-                        <p class="flex justify-between text-sm text-gray-600">
-                            <span class="font-medium">Min Price:</span> 
-                            <span id="previous-min" class="font-semibold">--</span>
+                        <p class="flex justify-between text-lg text-gray-800 font-bold">
+                            Min Price (Any Commodity): <span id="range-min-price" class="text-3xl font-extrabold text-red-500">--</span>
                         </p>
-                        <p class="flex justify-between text-sm text-gray-600">
-                            <span class="font-medium">Max Price:</span> 
-                            <span id="previous-max" class="font-semibold">--</span>
+                        <p class="flex justify-between text-lg text-gray-800 font-bold">
+                            Max Price (Any Commodity): <span id="range-max-price" class="text-3xl font-extrabold text-blue-500">--</span>
                         </p>
-                        <p class="text-xs text-right text-gray-500 pt-2">Unit: <span id="previous-unit">Quintal</span></p>
+                    </div>
+                    <!-- CLARIFIED SUBTITLE FOR FARMER UNDERSTANDING -->
+                    <div class="text-right text-sm text-gray-500 mt-4 border-t pt-2">
+                        This range acts as a **benchmark** for the district's overall market health (all crops).
                     </div>
                 </div>
             </div>
-            
-            <!-- Error/Info Message -->
-            <div id="info-message" class="mt-6 p-4 rounded-lg text-center font-medium hidden"></div>
 
+            <!-- New Feature: Price Chart -->
+            <div class="mt-10 pt-6 border-t border-gray-200">
+                <h3 class="text-2xl font-bold text-gray-700 mb-4 flex items-center">
+                    <svg class="w-6 h-6 mr-2 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 7-7M9 10h.01M15 10h.01M21 12l-7 7-3-3-3 3M7 12h.01"></path></svg>
+                    Market Comparison Chart
+                </h3>
+                <div class="bg-white p-4 rounded-lg border border-gray-200 shadow-inner">
+                    <canvas id="priceChart" class="w-full h-80"></canvas>
+                </div>
+                <p class="text-sm text-gray-500 mt-3">This chart compares your selected commodity's price (Min/Modal/Max) directly against the full district price range.</p>
+            </div>
         </div>
-    </div>
-    
+    </main>
+
     <script>
+        // Global variable for the chart instance
+        let priceChartInstance = null;
+
         document.addEventListener('DOMContentLoaded', () => {
             const stateSelect = document.getElementById('state-select');
             const districtSelect = document.getElementById('district-select');
             const commoditySelect = document.getElementById('commodity-select');
             const getPricesButton = document.getElementById('get-prices-button');
             const resultsCard = document.getElementById('results-card');
-            const priceDataContainer = document.getElementById('price-data-container');
-            const loadingSpinner = document.getElementById('loading-spinner');
-            const infoMessage = document.getElementById('info-message');
+            const errorDisplay = document.getElementById('error-display');
+            const errorText = document.getElementById('error-text');
+            const loadingSpinnerSmall = document.getElementById('loading-spinner-small');
+            const adviceMessage = document.getElementById('advice-message');
 
-            // Utility function for fetching data from Flask backend
-            async function fetchFlaskData(endpoint, payload) {
-                try {
-                    const response = await fetch(endpoint, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
-                    }
-                    return await response.json();
-                } catch (error) {
-                    console.error('Fetch error:', error);
-                    return { error: `Network error or server connection failed.` };
-                }
-            }
-
-            // Function to reset dropdowns and enable/disable
-            function resetDropdown(selectElement, defaultText, enable = false) {
-                selectElement.innerHTML = `<option value="" disabled selected>-- ${defaultText} --</option>`;
-                selectElement.disabled = !enable;
-            }
-
-            // State selection handler (fetches districts)
-            stateSelect.addEventListener('change', async () => {
-                const state = stateSelect.value;
-                
-                // Reset dependent dropdowns
-                resetDropdown(districtSelect, 'Select District', true);
-                resetDropdown(commoditySelect, 'Select Commodity');
-                getPricesButton.disabled = true;
-
-                if (state) {
-                    const data = await fetchFlaskData('/api/get_districts', { state });
-                    if (data.districts) {
-                        data.districts.forEach(district => {
-                            const option = new Option(district, district);
-                            districtSelect.appendChild(option);
-                        });
-                    }
-                }
-            });
-
-            // District selection handler (fetches commodities)
-            districtSelect.addEventListener('change', async () => {
-                const state = stateSelect.value;
-                const district = districtSelect.value;
-
-                resetDropdown(commoditySelect, 'Select Commodity', true);
-                getPricesButton.disabled = true;
-
-                if (state && district) {
-                    const data = await fetchFlaskData('/api/get_commodities', { state, district });
-                    if (data.commodities) {
-                        data.commodities.forEach(commodity => {
-                            const option = new Option(commodity, commodity);
-                            commoditySelect.appendChild(option);
-                        });
-                        // Only enable commodity select if options were loaded
-                        if (data.commodities.length > 0) {
-                             commoditySelect.disabled = false;
-                        }
-                    }
-                }
-            });
-
-            // Commodity selection handler (enables button)
-            commoditySelect.addEventListener('change', () => {
-                getPricesButton.disabled = !commoditySelect.value;
-            });
-
-
-            // Function to format prices with commas and currency
-            function formatPrice(price) {
-                if (price === 0 || price === undefined || price === null) return '--';
+            // --- Helper Functions ---
+            const formatPrice = (price) => {
+                if (price === 0) return '--';
+                // Use Indian number format (lakhs/crores)
                 return `₹ ${price.toLocaleString('en-IN')}`;
+            };
+            
+            const toggleElement = (id, show) => {
+                document.getElementById(id).classList.toggle('hidden', !show);
+            };
+
+            const toggleLoadingState = (isLoading) => {
+                loadingSpinnerSmall.classList.toggle('hidden', !isLoading);
+                getPricesButton.disabled = isLoading;
+                getPricesButton.textContent = isLoading ? 'Fetching Data...' : 'Get Latest Prices';
+                if (!isLoading) {
+                    getPricesButton.textContent = 'Get Latest Prices'; // Reset text after load
+                }
             }
 
-            // Function to calculate and display trend
-            function calculateTrend(currentModal, previousModal) {
-                const trendElement = document.getElementById('price-trend');
-                trendElement.classList.remove('bg-green-100', 'text-green-700', 'bg-red-100', 'text-red-700', 'bg-gray-100', 'text-gray-700');
+            const populateDropdown = (selectElement, items) => {
+                selectElement.innerHTML = `<option value="" disabled selected>-- Select ${selectElement.id.includes('district') ? 'District' : 'Commodity'} --</option>`;
+                items.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item;
+                    option.textContent = item;
+                    selectElement.appendChild(option);
+                });
+                selectElement.disabled = false;
+                selectElement.classList.remove('bg-gray-100');
+                selectElement.classList.add('bg-white');
+            };
+
+            const resetDropdown = (selectElement, initialText) => {
+                selectElement.innerHTML = `<option value="" disabled selected>-- ${initialText} --</option>`;
+                selectElement.disabled = true;
+                selectElement.classList.add('bg-gray-100');
+                selectElement.classList.remove('bg-white');
+            };
+
+            const updateComparisonBar = (modalPrice, minDistrict, maxDistrict) => {
+                const indicator = document.getElementById('price-indicator-bar');
+                const comparisonText = document.getElementById('comparison-text');
                 
-                if (!currentModal || !previousModal) {
-                    trendElement.textContent = "N/A";
-                    trendElement.classList.add('bg-gray-100', 'text-gray-700');
+                if (minDistrict === 0 || maxDistrict === 0 || minDistrict >= maxDistrict) {
+                    indicator.style.width = '0';
+                    comparisonText.textContent = 'Comparison: Range data insufficient.';
+                    adviceMessage.textContent = 'Cannot provide advice without full district range data.';
+                    adviceMessage.className = 'text-base font-bold mb-2 text-gray-500 transition duration-300';
                     return;
                 }
 
-                const change = currentModal - previousModal;
-                const percentage = ((change / previousModal) * 100).toFixed(2);
-                
-                let trendIcon = '';
-                if (change > 0) {
-                    trendIcon = '▲';
-                    trendElement.classList.add('bg-green-100', 'text-green-700');
-                } else if (change < 0) {
-                    trendIcon = '▼';
-                    trendElement.classList.add('bg-red-100', 'text-red-700');
+                // Calculate the position of the current modal price within the district's min/max range
+                const range = maxDistrict - minDistrict;
+                let position;
+
+                if (modalPrice <= minDistrict) {
+                    position = 0;
+                } else if (modalPrice >= maxDistrict) {
+                    position = 100;
                 } else {
-                    trendIcon = '▬';
-                    trendElement.classList.add('bg-gray-100', 'text-gray-700');
+                    position = ((modalPrice - minDistrict) / range) * 100;
                 }
 
-                trendElement.textContent = `${trendIcon} ${Math.abs(change).toLocaleString('en-IN')} (${Math.abs(percentage)}%)`;
-            }
+                indicator.style.left = `${position}%`;
+                indicator.style.width = '6px'; // Wider indicator
+                
+                // --- Smart Advice Logic ---
+                let advice;
+                let colorClass;
+                let action;
+                let indicatorColor;
 
-            // Main button click handler (fetches prices)
+                if (position > 80) {
+                    advice = 'Excellent price! ';
+                    action = 'Consider selling now for the best return.';
+                    colorClass = 'text-green-600';
+                    indicatorColor = 'bg-green-600';
+                } else if (position > 40) {
+                    advice = 'Good price. ';
+                    action = 'Your price is solid, above the local average.';
+                    colorClass = 'text-yellow-600';
+                    indicatorColor = 'bg-yellow-500';
+                } else {
+                    advice = 'Low price. ';
+                    action = 'You may want to check other local markets or delay selling.';
+                    colorClass = 'text-red-600';
+                    indicatorColor = 'bg-red-500';
+                }
+
+                document.getElementById('price-indicator-bar').className = `comparison-bar-indicator ${indicatorColor} transition-all duration-1000 shadow-lg`;
+                comparisonText.textContent = `Price is better than ${Math.round(position)}% of district's recent recorded prices.`;
+                adviceMessage.textContent = advice + action; // Concatenate advice and action
+                adviceMessage.className = `text-xl font-extrabold mb-3 ${colorClass} transition duration-300`;
+            };
+            
+            const renderPriceChart = (data) => {
+                const ctx = document.getElementById('priceChart').getContext('2d');
+                
+                // Use Max of District Max or Market Max for chart scaling
+                const maxPrice = Math.max(data.current.max, data.range.max_district);
+                
+                const labels = ['Market Min', 'Market Modal', 'Market Max', 'District Min', 'District Max'];
+                const prices = [
+                    data.current.min,
+                    data.current.modal,
+                    data.current.max,
+                    data.range.min_district,
+                    data.range.max_district
+                ];
+
+                const backgroundColors = [
+                    'rgba(75, 192, 192, 0.8)', // Market Min (Darker Teal)
+                    'rgba(54, 162, 235, 0.8)', // Market Modal (Darker Blue)
+                    'rgba(153, 102, 255, 0.8)', // Market Max (Darker Purple)
+                    'rgba(255, 99, 132, 0.5)', // District Min (Lighter Red)
+                    'rgba(255, 159, 64, 0.5)'  // District Max (Lighter Orange)
+                ];
+                
+                // Destroy existing chart instance if it exists
+                if (priceChartInstance) {
+                    priceChartInstance.destroy();
+                }
+
+                priceChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Price (₹/Quintal)',
+                            data: prices,
+                            backgroundColor: backgroundColors,
+                            borderColor: backgroundColors.map(color => color.replace('0.8', '1').replace('0.5', '1')),
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false, // Allow h-80 class to dictate height
+                        scales: {
+                            y: {
+                                beginAtZero: false,
+                                min: maxPrice * 0.1, // Start chart slightly above zero for better focus on difference
+                                title: {
+                                    display: true,
+                                    text: 'Price (₹)'
+                                },
+                                ticks: {
+                                    callback: function(value, index, ticks) {
+                                        return formatPrice(value);
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: `${data.commodity} Price Breakdown`,
+                                font: { size: 16, weight: 'bold' }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        label += formatPrice(context.parsed.y);
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            const displayResults = (data) => {
+                toggleElement('results-card', true);
+                toggleElement('error-display', false);
+                
+                // Set commodity and district in header
+                document.getElementById('result-commodity-name').textContent = data.commodity || 'Price';
+                document.getElementById('result-district-name').textContent = data.district || 'Market';
+
+                // --- Current Price Display ---
+                const currentModal = data.current.modal;
+                document.getElementById('current-date').textContent = data.current.date;
+                document.getElementById('current-modal-price').textContent = formatPrice(currentModal);
+                document.getElementById('current-min-price').textContent = formatPrice(data.current.min);
+                document.getElementById('current-max-price').textContent = formatPrice(data.current.max);
+
+                // --- District Range Display ---
+                const range = data.range;
+                const rangeMin = range.min_district;
+                const rangeMax = range.max_district;
+                
+                document.getElementById('range-min-price').textContent = formatPrice(rangeMin);
+                document.getElementById('range-max-price').textContent = formatPrice(rangeMax);
+
+                if (rangeMin === 0 && rangeMax === 0) {
+                    document.getElementById('range-text').textContent = 'Range Data Not Available';
+                    document.getElementById('range-min-price').classList.remove('text-red-500');
+                    document.getElementById('range-max-price').classList.remove('text-blue-500');
+                    document.getElementById('range-min-price').classList.add('text-gray-500');
+                    document.getElementById('range-max-price').classList.add('text-gray-500');
+                } else {
+                    document.getElementById('range-text').textContent = 'Overall Price Range in District:';
+                    document.getElementById('range-min-price').classList.add('text-red-500');
+                    document.getElementById('range-max-price').classList.add('text-blue-500');
+                    document.getElementById('range-min-price').classList.remove('text-gray-500');
+                    document.getElementById('range-max-price').classList.remove('text-gray-500');
+                }
+
+                // --- Feature Calls ---
+                updateComparisonBar(currentModal, rangeMin, rangeMax);
+                renderPriceChart(data);
+            };
+
+
+            // --- Dropdown Fetch Handlers ---
+
+            const fetchDistricts = async (state) => {
+                resetDropdown(commoditySelect, 'Select Commodity');
+                getPricesButton.disabled = true;
+                try {
+                    const response = await fetch('/api/get_districts', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ state })
+                    });
+                    const data = await response.json();
+                    if (data.districts && data.districts.length > 0) {
+                        populateDropdown(districtSelect, data.districts);
+                    } else {
+                        resetDropdown(districtSelect, 'No Districts Found');
+                    }
+                } catch (error) {
+                    console.error('Error fetching districts:', error);
+                    resetDropdown(districtSelect, 'Error Loading Districts');
+                }
+            };
+
+            const fetchCommodities = async (state, district) => {
+                getPricesButton.disabled = true;
+                try {
+                    const response = await fetch('/api/get_commodities', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ state, district })
+                    });
+                    const data = await response.json();
+                    if (data.commodities && data.commodities.length > 0) {
+                        populateDropdown(commoditySelect, data.commodities);
+                    } else {
+                        resetDropdown(commoditySelect, 'No Commodities Found');
+                    }
+                } catch (error) {
+                    console.error('Error fetching commodities:', error);
+                    resetDropdown(commoditySelect, 'Error Loading Commodities');
+                }
+            };
+
+            // --- Event Listeners ---
+
+            stateSelect.addEventListener('change', (e) => {
+                const state = e.target.value;
+                if (state) {
+                    fetchDistricts(state);
+                } else {
+                    resetDropdown(districtSelect, 'Select District');
+                    resetDropdown(commoditySelect, 'Select Commodity');
+                    getPricesButton.disabled = true;
+                }
+            });
+
+            districtSelect.addEventListener('change', (e) => {
+                const state = stateSelect.value;
+                const district = e.target.value;
+                if (state && district) {
+                    fetchCommodities(state, district);
+                } else {
+                    resetDropdown(commoditySelect, 'Select Commodity');
+                    getPricesButton.disabled = true;
+                }
+            });
+
+            commoditySelect.addEventListener('change', () => {
+                getPricesButton.disabled = false;
+            });
+
             getPricesButton.addEventListener('click', async () => {
                 const state = stateSelect.value;
                 const district = districtSelect.value;
                 const commodity = commoditySelect.value;
+                
+                if (!state || !district || !commodity) return;
 
-                // Show loading spinner and results card
-                resultsCard.classList.remove('hidden');
-                priceDataContainer.classList.add('hidden');
-                loadingSpinner.classList.remove('hidden');
-                infoMessage.classList.add('hidden');
+                toggleLoadingState(true);
+                toggleElement('error-display', false);
+                errorText.textContent = ''; // Clear previous errors
 
-                const priceData = await fetchFlaskData('/api/get_prices', { state, district, commodity });
+                try {
+                    const response = await fetch('/api/get_prices', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ state, district, commodity })
+                    });
 
-                // Hide loading spinner
-                loadingSpinner.classList.add('hidden');
-                priceDataContainer.classList.remove('hidden');
+                    const data = await response.json();
+                    
+                    if (data.error) {
+                        errorText.textContent = data.error;
+                        toggleElement('error-display', true);
+                        toggleElement('results-card', true);
+                    } else {
+                        displayResults(data);
+                    }
 
-                // Check for general API errors
-                if (priceData.error) {
-                    document.getElementById('result-title').textContent = 'Error';
-                    infoMessage.textContent = priceData.error;
-                    infoMessage.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-yellow-100');
-                    infoMessage.classList.add('bg-red-100', 'text-red-700');
-                    return;
+                } catch (error) {
+                    console.error('Fetch prices failed:', error);
+                    errorText.textContent = 'An unexpected error occurred while fetching prices.';
+                    toggleElement('error-display', true);
+                    toggleElement('results-card', true);
+                } finally {
+                    toggleLoadingState(false);
                 }
-
-                document.getElementById('result-title').textContent = `${commodity} Price in ${district}`;
-
-                const current = priceData.current;
-                const previous = priceData.previous;
-
-                // Update Current Prices
-                if (current) {
-                    document.getElementById('current-date').textContent = current.date;
-                    document.getElementById('current-modal').textContent = formatPrice(current.modal);
-                    document.getElementById('current-min').textContent = formatPrice(current.min);
-                    document.getElementById('current-max').textContent = formatPrice(current.max);
-                    document.getElementById('current-unit').textContent = current.unit || 'Quintal';
-                } else {
-                    document.getElementById('current-date').textContent = 'N/A';
-                    document.getElementById('current-modal').textContent = '--';
-                    document.getElementById('current-min').textContent = '--';
-                    document.getElementById('current-max').textContent = '--';
-                    // Show message if current data is missing
-                    infoMessage.textContent = `Current price data not available for ${commodity}.`;
-                    infoMessage.classList.remove('hidden', 'bg-red-100', 'text-red-700');
-                    infoMessage.classList.add('bg-yellow-100', 'text-yellow-700');
-                }
-
-                // Update Previous Prices
-                if (previous) {
-                    document.getElementById('previous-date').textContent = previous.date;
-                    document.getElementById('previous-modal').textContent = formatPrice(previous.modal);
-                    document.getElementById('previous-min').textContent = formatPrice(previous.min);
-                    document.getElementById('previous-max').textContent = formatPrice(previous.max);
-                    document.getElementById('previous-unit').textContent = previous.unit || 'Quintal';
-                } else {
-                    document.getElementById('previous-date').textContent = 'N/A';
-                    document.getElementById('previous-modal').textContent = '--';
-                    document.getElementById('previous-min').textContent = '--';
-                    document.getElementById('previous-max').textContent = '--';
-                }
-
-                // Calculate and display trend based on Modal Prices
-                const currentModal = current ? current.modal : null;
-                const previousModal = previous ? previous.modal : null;
-                calculateTrend(currentModal, previousModal);
             });
         });
     </script>

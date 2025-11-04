@@ -1,6 +1,7 @@
 import json
 from flask import Flask, render_template, request, jsonify
 import requests
+from collections import defaultdict
 
 app = Flask(__name__)
 
@@ -15,7 +16,7 @@ API_KEY = "579b464db66ec23bdd0000013ca15fe853e6402a7fb20f661e2eedb2"
 BASE_API_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070" 
 
 # ==============================================================================
-# MOCK DATA (Updated with ALL unique records from the provided CSV)
+# MOCK DATA (Updated with ALL unique records from the provided CSV + Karnataka)
 # ==============================================================================
 
 MOCK_DATA = {
@@ -118,82 +119,117 @@ ALL_STATES = list(MOCK_DATA.keys())
 # Helper functions for API interaction (REAL API LOGIC)
 # ==============================================================================
 
+def normalize_record(record, default_commodity):
+    """Helper to convert API response fields to consistent types."""
+    # Confirmed Price/Date field names from debug output
+    return {
+        "date": record.get("arrival_date", "N/A"), 
+        "min": int(float(record.get("min_price", 0))) if record.get("min_price") else 0,
+        "max": int(float(record.get("max_price", 0))) if record.get("max_price") else 0,
+        "modal": int(float(record.get("modal_price", 0))) if record.get("modal_price") else 0,
+        "unit": record.get("unit", "Quintal"),
+        "commodity_found": record.get("commodity", default_commodity), 
+    }
+
 def fetch_mandi_data(state, district, commodity):
     """
-    Function to fetch data from the Government API.
+    Function to fetch current price and calculate the district-wide price range.
     """
     
-    # 🎯 FINAL CASED STRATEGY: Use Title Case for ALL filtering values
     state_api_value = state.title() 
     district_api_value = district.title() 
     commodity_api_value = commodity.title() 
 
-    # --- API CALL MODIFIED: Increased limit to 10 to find previous day's data ---
-    api_params = {
+    # --- 1. FIRST API CALL: Fetch Current Price (Exact Match) ---
+    current_params = {
         "api-key": API_KEY,
         "format": "json",
         "filters[state.keyword]": state_api_value,   
         "filters[district]": district_api_value,     
         "filters[commodity]": commodity_api_value,  
         "sort": "arrival_date", 
-        "limit": 10  # Increased limit to search for previous date
+        "limit": 1
     }
     
+    current_price_record = None
+    
     try:
-        response = requests.get(BASE_API_URL, params=api_params, timeout=10)
+        response = requests.get(BASE_API_URL, params=current_params, timeout=10)
         response.raise_for_status() 
-        
         raw_data = response.json()
-        
-        print("\n==============================================")
-        print("API Call Params:", api_params)
-        print(f"RAW API RESPONSE TOTAL RECORDS: {raw_data.get('total', 0)}")
-        print("==============================================\n")
-        
         data_records = raw_data.get('records', [])
 
-        if not data_records:
-            return {"error": f"No recent records found for '{commodity}' in '{district}' of '{state}'. The market may not have reported data recently, or the name is slightly different in the API's database."}
-        
-        current_price_record = data_records[0]
-        current_date = current_price_record.get("arrival_date")
-        
-        previous_price_record = None
-        
-        # Look for the first record that has a different date than the current record
-        for record in data_records[1:]:
-            if record.get("arrival_date") != current_date:
-                previous_price_record = record
-                break
+        if data_records:
+            current_price_record = data_records[0]
 
-        # Confirmed Price/Date field names from debug output
-        def normalize_record(record):
-             return {
-                 "date": record.get("arrival_date", "N/A"), 
-                 "min": int(float(record.get("min_price", 0))) if record.get("min_price") else 0,
-                 "max": int(float(record.get("max_price", 0))) if record.get("max_price") else 0,
-                 "modal": int(float(record.get("modal_price", 0))) if record.get("modal_price") else 0,
-                 "unit": record.get("unit", "Quintal"),
-                 "commodity_found": record.get("commodity", commodity), 
-             }
+        # Check for error early for display purposes
+        if not current_price_record:
+             return {"error": f"No recent records found for '{commodity}' in '{district}' of '{state}'. Please try a different combination."}
+        
+    except requests.exceptions.RequestException as e:
+        print(f"Current Price API Request failed: {e}")
+        return {"error": f"Failed to connect to Mandi API for current price: {e}"}
 
-        normalized_current = normalize_record(current_price_record) if current_price_record else None
-        # Previous price will now be None if no record with a different date was found
-        normalized_previous = normalize_record(previous_price_record) if previous_price_record else None
-        
-        final_commodity = normalized_current.get('commodity_found', commodity)
-        
-        return {
-            "commodity": final_commodity.title(), 
-            "state": state,
-            "district": district,
-            "current": normalized_current,
-            "previous": normalized_previous
-        }
+    # --- 2. SECOND API CALL: Fetch Historical/Range Data (Broad Search) ---
+    # Fetch 50 records for the entire district to calculate range.
+    historical_params = {
+        "api-key": API_KEY,
+        "format": "json",
+        "filters[state.keyword]": state_api_value,   
+        "filters[district]": district_api_value,     
+        "sort": "arrival_date", 
+        "limit": 50 
+    }
+    
+    min_prices = []
+    max_prices = []
+    
+    try:
+        response = requests.get(BASE_API_URL, params=historical_params, timeout=10)
+        response.raise_for_status() 
+        raw_data = response.json()
+        data_records = raw_data.get('records', [])
+
+        # 3. Calculate District-Wide Range from all fetched records
+        for record in data_records:
+            # We only calculate the range from valid, recent records (assuming records are sorted by date)
+            try:
+                min_prices.append(int(float(record.get("min_price", 0))))
+                max_prices.append(int(float(record.get("max_price", 0))))
+            except ValueError:
+                continue # Skip records with bad price data
 
     except requests.exceptions.RequestException as e:
-        print(f"API Request failed: {e}")
-        return {"error": f"Failed to connect to Mandi API: {e}. Check API key or network."}
+        print(f"Range API Request failed: {e}")
+        # Proceed with empty lists if the API call failed
+
+
+    # --- 4. Final Data Assembly ---
+    normalized_current = normalize_record(current_price_record, commodity)
+    
+    # Calculate the district range or set placeholders
+    if min_prices and max_prices:
+        district_range = {
+            "date": normalized_current.get('date'),
+            "min_district": min(min_prices),
+            "max_district": max(max_prices),
+            "unit": "Quintal"
+        }
+    else:
+        # Placeholder when range data is unavailable
+        district_range = {
+            "date": "N/A", "min_district": 0, "max_district": 0, "unit": "Quintal"
+        }
+
+    final_commodity = normalized_current.get('commodity_found', commodity)
+    
+    return {
+        "commodity": final_commodity.title(), 
+        "state": state,
+        "district": district,
+        "current": normalized_current,
+        "range": district_range # New key replaces 'previous'
+    }
 
 
 # ==============================================================================
