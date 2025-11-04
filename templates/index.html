@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mandi Price Tracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js for visualization -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -42,7 +41,6 @@
 <body class="min-h-screen flex flex-col items-center p-4">
     <header class="text-center py-8">
         <div class="flex items-center justify-center space-x-3">
-            <!-- Updated Icon for better visual appeal -->
             <svg class="w-10 h-10 text-green-700" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                 <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z" clip-rule="evenodd"/>
                 <path d="M14 11h2v-4h-2v4zM10 11H8V7h2v4zM12 11h2v-4h-2v4zM10 15h2v-2h-2v2z"/>
@@ -55,14 +53,12 @@
     </header>
 
     <main class="w-full max-w-5xl space-y-10 pb-10">
-        <!-- Market Selection Card -->
         <div id="selection-card" class="card bg-white p-6 md:p-10 rounded-2xl border border-gray-100">
             <h2 class="text-2xl font-bold text-gray-700 mb-6 border-b-2 border-green-100 pb-3 flex items-center">
                 <svg class="w-6 h-6 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.828 0l-4.243-4.243m10 0l4.243 4.243m-4.243-4.243L12 10.414m-4.243 4.243L10.414 12m2.828-2.828l4.243-4.243m-10 0l4.243 4.243"></path></svg>
                 Select Your Market & Crop
             </h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- State Selection -->
                 <div class="flex flex-col">
                     <label for="state-select" class="text-lg font-semibold text-gray-600 mb-2">1. Select State</label>
                     <select id="state-select" class="p-4 border rounded-xl input-style focus:ring-green-500 focus:border-green-500 transition duration-150 text-lg">
@@ -73,7 +69,6 @@
                     </select>
                 </div>
 
-                <!-- District Selection -->
                 <div class="flex flex-col">
                     <label for="district-select" class="text-lg font-semibold text-gray-600 mb-2">2. Select District/Market</label>
                     <select id="district-select" class="p-4 border rounded-xl bg-gray-100 input-style focus:ring-green-500 focus:border-green-500 transition duration-150 text-lg" disabled>
@@ -81,7 +76,6 @@
                     </select>
                 </div>
 
-                <!-- Commodity Selection -->
                 <div class="flex flex-col">
                     <label for="commodity-select" class="text-lg font-semibold text-gray-600 mb-2">3. Select Commodity</label>
                     <select id="commodity-select" class="p-4 border rounded-xl bg-gray-100 input-style focus:ring-green-500 focus:border-green-500 transition duration-150 text-lg" disabled>
@@ -98,7 +92,6 @@
             </div>
         </div>
 
-        <!-- Results Card -->
         <div id="results-card" class="card bg-white p-6 md:p-10 rounded-2xl border border-gray-100 hidden">
             <h2 class="text-3xl font-bold text-gray-700 mb-6 border-b-2 border-green-100 pb-3 flex items-center">
                 <span id="result-commodity-name"></span> Price Report for <span id="result-district-name"></span>
@@ -110,7 +103,6 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <!-- Current Price Box -->
                 <div class="price-box bg-white border border-green-400 p-6 shadow-md">
                     <div class="flex items-center mb-4">
                         <span class="w-4 h-4 rounded-full bg-green-500 mr-2 animate-pulse"></span>
@@ -119,7 +111,11 @@
                     
                     <div class="space-y-3">
                         <p class="flex justify-between text-gray-800">
-                            Modal Price: <span id="current-modal-price" class="text-4xl font-extrabold text-green-600">--</span>
+                            Modal Price: 
+                            <span class="flex items-center">
+                                <span id="current-modal-price" class="text-4xl font-extrabold text-green-600">--</span>
+                                <span id="price-change-indicator" class="text-xl ml-2 font-bold"></span>
+                            </span>
                         </p>
                         <p class="flex justify-between text-base text-gray-600 border-t pt-2">
                             Min Price: <span id="current-min-price" class="font-bold text-xl">--</span>
@@ -129,7 +125,6 @@
                         </p>
                     </div>
 
-                    <!-- Feature: Price Comparison Bar & Advice -->
                     <div class="mt-6 pt-4 border-t border-gray-200">
                         <p id="advice-message" class="text-xl font-extrabold mb-3 transition duration-300"></p> 
                         <div class="comparison-bar">
@@ -145,7 +140,6 @@
                     <div class="text-right text-sm text-gray-400 mt-4">Unit: Quintal (100 kg)</div>
                 </div>
 
-                <!-- District Price Range Box -->
                 <div class="price-box bg-white border border-gray-300 p-6 shadow-md">
                     <div class="flex items-center mb-4">
                         <span class="w-4 h-4 rounded-full bg-gray-500 mr-2"></span>
@@ -163,15 +157,37 @@
                             Max Price (Any Commodity): <span id="range-max-price" class="text-3xl font-extrabold text-blue-500">--</span>
                         </p>
                     </div>
-                    <!-- CLARIFIED SUBTITLE FOR FARMER UNDERSTANDING -->
                     <div class="text-right text-sm text-gray-500 mt-4 border-t pt-2">
                         This range acts as a **benchmark** for the district's overall market health (all crops).
                     </div>
                 </div>
             </div>
 
-            <!-- New Feature: Price Chart -->
             <div class="mt-10 pt-6 border-t border-gray-200">
+                <h3 class="text-2xl font-bold text-gray-700 mb-4 flex items-center">
+                    Detailed Analysis Tools
+                </h3>
+                <div class="flex flex-wrap gap-3">
+                    <button id="toggle-history-chart" class="feature-button bg-red-100 text-red-700 hover:bg-red-200 font-semibold py-2 px-4 rounded-xl transition duration-150">
+                        <svg class="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg> Show Price Trend (30 Days)
+                    </button>
+                    <button id="toggle-comparison-chart" class="feature-button bg-blue-100 text-blue-700 hover:bg-blue-200 font-semibold py-2 px-4 rounded-xl transition duration-150">
+                        <svg class="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 7-7M9 10h.01M15 10h.01M21 12l-7 7-3-3-3 3M7 12h.01"></path></svg> Show Market Comparison
+                    </button>
+                </div>
+            </div>
+            <div id="history-chart-wrapper" class="mt-10 pt-6 border-t border-gray-200 hidden">
+                <h3 class="text-2xl font-bold text-gray-700 mb-4 flex items-center">
+                    <svg class="w-6 h-6 mr-2 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                    30-Day Modal Price Trend
+                </h3>
+                <div class="bg-white p-4 rounded-lg border border-gray-200 shadow-inner">
+                    <canvas id="historicalPriceChart" class="w-full h-80"></canvas>
+                </div>
+                <p id="historical-data-status" class="text-sm text-gray-500 mt-3"></p>
+            </div>
+            
+            <div id="comparison-chart-wrapper" class="mt-10 pt-6 border-t border-gray-200 hidden">
                 <h3 class="text-2xl font-bold text-gray-700 mb-4 flex items-center">
                     <svg class="w-6 h-6 mr-2 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 7-7M9 10h.01M15 10h.01M21 12l-7 7-3-3-3 3M7 12h.01"></path></svg>
                     Market Comparison Chart
@@ -185,8 +201,14 @@
     </main>
 
     <script>
-        // Global variable for the chart instance
+        // Global variables for the chart instances
         let priceChartInstance = null;
+        let historicalPriceChartInstance = null;
+        
+        // Define SVG strings to keep code clean
+        const SVG_TREND = '<svg class="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>';
+        const SVG_COMPARE = '<svg class="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 7-7M9 10h.01M15 10h.01M21 12l-7 7-3-3-3 3M7 12h.01"></path></svg>';
+
 
         document.addEventListener('DOMContentLoaded', () => {
             const stateSelect = document.getElementById('state-select');
@@ -198,6 +220,13 @@
             const errorText = document.getElementById('error-text');
             const loadingSpinnerSmall = document.getElementById('loading-spinner-small');
             const adviceMessage = document.getElementById('advice-message');
+
+            // NEW FEATURE TOGGLE REFERENCES
+            const historyWrapper = document.getElementById('history-chart-wrapper');
+            const comparisonWrapper = document.getElementById('comparison-chart-wrapper');
+            const toggleHistoryButton = document.getElementById('toggle-history-chart');
+            const toggleComparisonButton = document.getElementById('toggle-comparison-chart');
+
 
             // --- Helper Functions ---
             const formatPrice = (price) => {
@@ -244,7 +273,8 @@
                 const comparisonText = document.getElementById('comparison-text');
                 
                 if (minDistrict === 0 || maxDistrict === 0 || minDistrict >= maxDistrict) {
-                    indicator.style.width = '0';
+                    indicator.style.left = '50%';
+                    indicator.style.backgroundColor = 'bg-gray-500';
                     comparisonText.textContent = 'Comparison: Range data insufficient.';
                     adviceMessage.textContent = 'Cannot provide advice without full district range data.';
                     adviceMessage.className = 'text-base font-bold mb-2 text-gray-500 transition duration-300';
@@ -339,6 +369,13 @@
                         responsive: true,
                         maintainAspectRatio: false, // Allow h-80 class to dictate height
                         scales: {
+                            // FIX: Rotate X-axis labels for readability
+                            x: { 
+                                ticks: {
+                                    maxRotation: 45, 
+                                    minRotation: 45
+                                }
+                            },
                             y: {
                                 beginAtZero: false,
                                 min: maxPrice * 0.1, // Start chart slightly above zero for better focus on difference
@@ -379,9 +416,151 @@
                 });
             };
 
+            // NEW FUNCTION: Price Change Indicator
+            const updatePriceChangeIndicator = (changeData) => {
+                const indicatorElement = document.getElementById('price-change-indicator');
+                
+                const amount = changeData.amount;
+                const percent = changeData.percent;
+                const status = changeData.status;
+
+                if (status === "N/A" || amount === 0) {
+                    indicatorElement.textContent = `(No Change)`;
+                    indicatorElement.className = 'text-xl ml-2 font-bold text-gray-400';
+                } else {
+                    // Determine color and arrow icon based on status
+                    let colorClass = '';
+                    let arrowIcon = '';
+                    
+                    if (status === "UP") {
+                        colorClass = 'text-green-500';
+                        arrowIcon = '▲'; // Up triangle
+                    } else if (status === "DOWN") {
+                        colorClass = 'text-red-500';
+                        arrowIcon = '▼'; // Down triangle
+                    }
+
+                    // Format the output
+                    indicatorElement.textContent = `${arrowIcon} ${formatPrice(Math.abs(amount))} (${Math.abs(percent)}%)`;
+                    indicatorElement.className = `text-xl ml-2 font-bold ${colorClass}`;
+                }
+            };
+
+            // Historical Line Chart Renderer
+            const renderHistoricalChart = (historyData, commodityName) => {
+                const ctx = document.getElementById('historicalPriceChart').getContext('2d');
+                const statusText = document.getElementById('historical-data-status');
+                
+                if (!historyData || historyData.length < 2) {
+                    statusText.textContent = `Note: Only ${historyData.length} data point(s) available for the last 30 days. Trend cannot be reliably drawn.`;
+                    statusText.classList.remove('text-gray-500');
+                    statusText.classList.add('text-orange-500');
+                    if (historicalPriceChartInstance) historicalPriceChartInstance.destroy();
+                    return;
+                }
+
+                statusText.textContent = `Showing price trend based on the latest ${historyData.length} recorded days.`;
+                statusText.classList.remove('text-orange-500');
+                statusText.classList.add('text-gray-500');
+
+                // Reverse data so older dates are first for correct line chart rendering
+                const reversedData = historyData.slice().reverse(); 
+                const labels = reversedData.map(item => item.date);
+                const prices = reversedData.map(item => item.modal);
+                
+                if (historicalPriceChartInstance) {
+                    historicalPriceChartInstance.destroy();
+                }
+
+                historicalPriceChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: `${commodityName} Modal Price (₹/Quintal)`,
+                            data: prices,
+                            borderColor: '#ef4444', // Red-500
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                reverse: false,
+                                title: {
+                                    display: true,
+                                    text: 'Arrival Date' 
+                                },
+                                ticks: {
+                                    maxRotation: 45, 
+                                    minRotation: 45, 
+                                    autoSkip: true,
+                                    maxTicksLimit: 7, 
+                                    font: {
+                                        size: 10 
+                                    }
+                                }
+                            },
+                            y: {
+                                beginAtZero: false,
+                                title: { display: true, text: 'Modal Price (₹)' },
+                                ticks: {
+                                     callback: function(value, index, ticks) {
+                                         return formatPrice(value);
+                                     }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            title: {
+                                display: true,
+                                text: `${commodityName} Price Trend`,
+                                font: { size: 16, weight: 'bold' }
+                            }
+                        }
+                    }
+                });
+            };
+            
+            // Function to toggle any wrapper, now uses innerHTML
+            const toggleFeature = (wrapper, button, showHTML, hideHTML) => {
+                const isHidden = wrapper.classList.contains('hidden');
+                toggleElement(wrapper.id, isHidden);
+                
+                // CRITICAL FIX: Use innerHTML to render the SVG icon string
+                button.innerHTML = isHidden ? hideHTML : showHTML;
+                
+                // If showing a chart, ensure Chart.js redraws it if needed for responsiveness
+                if (!isHidden) {
+                    if (wrapper.id === 'history-chart-wrapper' && historicalPriceChartInstance) {
+                        historicalPriceChartInstance.resize();
+                    }
+                    if (wrapper.id === 'comparison-chart-wrapper' && priceChartInstance) {
+                        priceChartInstance.resize();
+                    }
+                }
+            };
+            
             const displayResults = (data) => {
-                toggleElement('results-card', true);
+                // IMPORTANT: Reset visibility on every new price search
+                toggleElement('history-chart-wrapper', false);
+                toggleElement('comparison-chart-wrapper', false);
+                
+                // Set initial button states using innerHTML
+                toggleHistoryButton.innerHTML = `${SVG_TREND} Show Price Trend (30 Days)`;
+                toggleComparisonButton.innerHTML = `${SVG_COMPARE} Show Market Comparison`;
+
+                // Hide the error box, as we have good data
                 toggleElement('error-display', false);
+                
+                // Show the main results card
+                toggleElement('results-card', true); 
                 
                 // Set commodity and district in header
                 document.getElementById('result-commodity-name').textContent = data.commodity || 'Price';
@@ -419,10 +598,13 @@
                 // --- Feature Calls ---
                 updateComparisonBar(currentModal, rangeMin, rangeMax);
                 renderPriceChart(data);
+                renderHistoricalChart(data.history, data.commodity); 
+                updatePriceChangeIndicator(data.change); 
             };
 
 
             // --- Dropdown Fetch Handlers ---
+            // (These remain unchanged)
 
             const fetchDistricts = async (state) => {
                 resetDropdown(commoditySelect, 'Select Commodity');
@@ -514,9 +696,11 @@
                     const data = await response.json();
                     
                     if (data.error) {
+                        // FIX APPLIED HERE: Ensure results card is visible to show the error box
+                        toggleElement('results-card', true); 
+
                         errorText.textContent = data.error;
                         toggleElement('error-display', true);
-                        toggleElement('results-card', true);
                     } else {
                         displayResults(data);
                     }
@@ -529,6 +713,25 @@
                 } finally {
                     toggleLoadingState(false);
                 }
+            });
+
+            // Listeners for the new feature buttons (USING SVG STRINGS)
+            toggleHistoryButton.addEventListener('click', () => {
+                toggleFeature(
+                    historyWrapper, 
+                    toggleHistoryButton, 
+                    `${SVG_TREND} Show Price Trend (30 Days)`, 
+                    `${SVG_TREND} Hide Price Trend (30 Days)`
+                );
+            });
+
+            toggleComparisonButton.addEventListener('click', () => {
+                toggleFeature(
+                    comparisonWrapper, 
+                    toggleComparisonButton, 
+                    `${SVG_COMPARE} Show Market Comparison`, 
+                    `${SVG_COMPARE} Hide Market Comparison`
+                );
             });
         });
     </script>
